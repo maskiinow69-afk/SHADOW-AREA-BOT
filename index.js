@@ -1,88 +1,96 @@
 const {
   Client,
   GatewayIntentBits,
-  EmbedBuilder,
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
   REST,
   Routes,
   SlashCommandBuilder
 } = require("discord.js");
 
-const TOKEN = process.env.DISCORD_TOKEN;
+const TOKEN = process.env.TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
 
+if (!TOKEN || !CLIENT_ID) {
+  console.error("❌ TOKEN ama CLIENT_ID lama helin Environment Variables.");
+  process.exit(1);
+}
+
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds]
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildMembers
+  ]
 });
 
-// Slash command
 const commands = [
   new SlashCommandBuilder()
-    .setName("officiallinks")
-    .setDescription("Show SHADOW AREA official links")
+    .setName("ping")
+    .setDescription("Hubi bot-ka"),
+
+  new SlashCommandBuilder()
+    .setName("server")
+    .setDescription("Arag xogta server-ka"),
+
+  new SlashCommandBuilder()
+    .setName("user")
+    .setDescription("Arag xogta user-ka"),
+
+  new SlashCommandBuilder()
+    .setName("say")
+    .setDescription("Bot-ku fariin ha diro")
+    .addStringOption(option =>
+      option
+        .setName("message")
+        .setDescription("Fariinta")
+        .setRequired(true)
+    )
 ].map(command => command.toJSON());
 
-// Register command
 const rest = new REST({ version: "10" }).setToken(TOKEN);
 
-(async () => {
+client.once("ready", async () => {
+  console.log(`✅ ${client.user.tag} waa ONLINE!`);
+
   try {
     await rest.put(
       Routes.applicationCommands(CLIENT_ID),
       { body: commands }
     );
 
-    console.log("Command registered!");
+    console.log("✅ Slash commands waa la register gareeyay.");
   } catch (error) {
-    console.error(error);
+    console.error("❌ Command registration error:", error);
   }
-})();
-
-// Bot online
-client.once("ready", () => {
-  console.log(`${client.user.tag} is ONLINE!`);
 });
 
-// Command response
 client.on("interactionCreate", async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
-  if (interaction.commandName === "officiallinks") {
+  if (interaction.commandName === "ping") {
+    await interaction.reply(`🏓 Pong! ${client.ws.ping}ms`);
+  }
 
-    const embed = new EmbedBuilder()
-      .setTitle("🔗 OFFICIAL LINKS")
-      .setDescription(
-        "Welcome to **SHADOW AREA**!\n\n" +
-        "🔗 Official links-ka hoose ka hel."
-      )
-      .setColor(0xE00000)
-      .setFooter({
-        text: "SHADOW AREA • OFFICIAL"
-      });
-
-    const buttons = new ActionRowBuilder().addComponents(
-
-      new ButtonBuilder()
-        .setLabel("TikTok")
-        .setStyle(ButtonStyle.Link)
-        .setURL("https://www.tiktok.com/"),
-
-      new ButtonBuilder()
-        .setLabel("YouTube")
-        .setStyle(ButtonStyle.Link)
-        .setURL("https://www.youtube.com/"),
-
-      new ButtonBuilder()
-        .setLabel("Facebook")
-        .setStyle(ButtonStyle.Link)
-        .setURL("https://www.facebook.com/")
+  if (interaction.commandName === "server") {
+    await interaction.reply(
+      `📊 **Server:** ${interaction.guild.name}\n` +
+      `👥 **Members:** ${interaction.guild.memberCount}`
     );
+  }
+
+  if (interaction.commandName === "user") {
+    await interaction.reply(
+      `👤 **User:** ${interaction.user.tag}\n` +
+      `🆔 **ID:** ${interaction.user.id}`
+    );
+  }
+
+  if (interaction.commandName === "say") {
+    const message = interaction.options.getString("message");
 
     await interaction.reply({
-      embeds: [embed],
-      components: [buttons]
+      content: message,
+      allowedMentions: { parse: [] }
     });
   }
 });
